@@ -407,6 +407,10 @@ var SHEETS = {
     [11,"Achille Quintard",0,1],
     [1,"Dago De cleen",0,0]]}
 };
+/* zalen met een vast adres: zoekopdracht voor de kaart en het adres */
+var PLACES = {
+  "Campus Spoor West Anderlecht":{q:"Campus Spoor West, Verheydenstraat 37, 1070 Anderlecht, België",addr:"Verheydenstraat 37, 1070 Anderlecht"}
+};
 /* ---- einde gegevens ---- */
 
 var MONTHS=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
@@ -563,13 +567,13 @@ function btn(wrap,txt,href,main){
   var a=el("a","btn"+(main?" main":""),txt);a.href=href;a.target="_blank";a.rel="noopener";wrap.appendChild(a);
 }
 function icsEsc(t){return String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,")}
-function downloadIcs(m,s,e){
+function downloadIcs(m,s,e,loc){
   var stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
   var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Masters United//Site//NL","CALSCALE:GREGORIAN","BEGIN:VEVENT",
     "UID:"+m.d+"-"+m.t.replace(":","")+"@masters-united",
     "DTSTAMP:"+stamp,"DTSTART:"+s,"DTEND:"+e,
     "SUMMARY:"+icsEsc(m.home+" – "+m.away),
-    "LOCATION:"+icsEsc(m.hall),
+    "LOCATION:"+icsEsc(loc),
     "DESCRIPTION:"+icsEsc("LZV zaalvoetbal, 2e klasse Regio Brussel"),
     "BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:Wedstrijd over een uur","END:VALARM",
     "END:VEVENT","END:VCALENDAR"];
@@ -589,7 +593,8 @@ function infoBody(m,box){
   var d0=new Date(D.getFullYear(),D.getMonth(),D.getDate());
   var days=Math.round((d0-t0)/864e5);
   fact(grid,"Nog",days<=0?"Vandaag":days===1?"Morgen":days+" dagen");
-  fact(grid,"Zaal",m.hall);
+  var info=PLACES[m.hall];
+  fact(grid,"Zaal",m.hall,info?info.addr:null);
   var ri=-1;rows.forEach(function(r,i){if(r.name===opp)ri=i});
   if(ri>=0){
     var r=rows[ri];
@@ -609,7 +614,7 @@ function infoBody(m,box){
     pv.appendChild(ul);
   }
   wrap.appendChild(pv);
-  var place=m.hall+", België";
+  var place=info?info.q:m.hall+", België";
   var mw=el("div","mapwrap");wrap.appendChild(mw);
   var loaded=false;
   box.addEventListener("toggle",function(){
@@ -623,17 +628,17 @@ function infoBody(m,box){
     mw.appendChild(f);
   });
   var bt=el("div","btns");
-  bt.appendChild(el("div","cap","Google Maps"));
-  btn(bt,"Route plannen","https://www.google.com/maps/dir/?api=1&destination="+enc(place));
-  btn(bt,"Open kaart","https://www.google.com/maps/search/?api=1&query="+enc(place));
+  bt.appendChild(el("div","cap","Route plannen"));
+  btn(bt,"Google Maps","https://www.google.com/maps/dir/?api=1&destination="+enc(place));
+  btn(bt,"Apple Kaarten","https://maps.apple.com/?daddr="+enc(place)+"&dirflg=d");
   var s=m.d.replace(/-/g,"")+"T"+m.t.replace(":","")+"00";
   var p=m.d.split("-"),h=m.t.split(":");
   var E=new Date(Date.UTC(+p[0],+p[1]-1,+p[2],+h[0]+1,+h[1]));
   var e=E.getUTCFullYear()+p2(E.getUTCMonth()+1)+p2(E.getUTCDate())+"T"+p2(E.getUTCHours())+p2(E.getUTCMinutes())+"00";
   bt.appendChild(el("div","cap","Zet in je agenda"));
-  btn(bt,"Google Agenda","https://calendar.google.com/calendar/render?action=TEMPLATE&text="+enc(m.home+" – "+m.away)+"&dates="+s+"/"+e+"&ctz=Europe/Brussels&location="+enc(m.hall)+"&details="+enc("LZV zaalvoetbal, 2e klasse Regio Brussel"));
+  btn(bt,"Google Agenda","https://calendar.google.com/calendar/render?action=TEMPLATE&text="+enc(m.home+" – "+m.away)+"&dates="+s+"/"+e+"&ctz=Europe/Brussels&location="+enc(place)+"&details="+enc("LZV zaalvoetbal, 2e klasse Regio Brussel"));
   var ab=el("button","btn","Apple Agenda");ab.type="button";
-  ab.addEventListener("click",function(){downloadIcs(m,s,e)});
+  ab.addEventListener("click",function(){downloadIcs(m,s,e,place)});
   bt.appendChild(ab);
   wrap.appendChild(bt);
   return wrap;
